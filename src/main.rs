@@ -138,6 +138,60 @@ fn decode_instruction(i: u32) -> Option<Instruction> {
     }
 }
 
+// ==== Register File ====
+
+const REG_COUNT: usize = 32;
+struct RegFile([i32; REG_COUNT]);
+
+impl RegFile {
+    // fn read(&self, reg1: u8, reg2: u8) -> (i32, i32) {
+    // 	(self.0[reg1 as usize], self.0[reg2 as usize])
+    // }
+
+    fn read(&self, reg1: u8, reg2: Option<u8>) -> (i32, Option<i32>) {
+        match reg2 {
+            None => (self.0[reg1 as usize], None),
+            Some(reg) => (self.0[reg1 as usize], Some(self.0[reg as usize])),
+        }
+    }
+
+    // TODO: how to do only on clock signal
+    fn write(&mut self, reg: u8, data: i32) {
+        // reg x0 is hardwired to 0 and writing to it is a no-op
+        if reg == 0x0 {
+            return;
+        };
+        self.0[reg as usize] = data;
+    }
+}
+
+// ==== ALU ====
+
+enum AluOp {
+    Add, // TODO: check overflow behaviour
+    Sub,
+    And,
+    Or,
+    Xor,
+    Not,
+    GreaterThan,
+    LessThan,
+    Equal,
+}
+
+// TODO: clock
+fn alu(operation: AluOp, a: i32, b: i32) -> i32 {
+    match operation {
+        AluOp::Add => a + b,
+        AluOp::Sub => a - b,
+        AluOp::And => a & b,
+        AluOp::Or => a | b,
+        AluOp::Xor => a ^ b,
+        // TODO
+        _ => 0,
+    }
+}
+
 // ==== Main ====
 
 fn main() {
@@ -145,41 +199,99 @@ fn main() {
 
     let mut pc = PC { address: 0x0 };
 
+    let mut reg_file = RegFile([0; REG_COUNT]);
+
     let mut instr_mem = InstructionMem([0; MEM_LEN]);
     let mut data_mem = DataMem([0; MEM_LEN]);
 
-    instr_mem.0[0x0] = 0x67;
-    instr_mem.0[0x1] = 0x45;
-    instr_mem.0[0x2] = 0x23;
-    instr_mem.0[0x3] = 0x01;
+    // 0x00A00493 - addi x9, x0, 10
+    instr_mem.0[0x0] = 0x93;
+    instr_mem.0[0x1] = 0x04;
+    instr_mem.0[0x2] = 0xA0;
+    instr_mem.0[0x3] = 0x00;
 
-    instr_mem.0[0x4] = 0xEF;
-    instr_mem.0[0x5] = 0xCD;
-    instr_mem.0[0x6] = 0xAB;
-    instr_mem.0[0x7] = 0x89;
+    // 0x00600513 - addi x10, x0, 6
+    instr_mem.0[0x4] = 0x13;
+    instr_mem.0[0x5] = 0x05;
+    instr_mem.0[0x6] = 0x60;
+    instr_mem.0[0x7] = 0x00;
 
-    instr_mem.0[0x8] = 0x3B;
-    instr_mem.0[0x9] = 0x00;
-    instr_mem.0[0xA] = 0x00;
+    // 0x00A485B3 - add x11, x9, x10
+    instr_mem.0[0x8] = 0xB3;
+    instr_mem.0[0x9] = 0x85;
+    instr_mem.0[0xA] = 0xA4;
     instr_mem.0[0xB] = 0x00;
 
-    while pc.address < 0x10 {
-        // TODO: max memory address
+    while pc.address < 0x1000 {
+        // rising clock edge
         if clock {
-            // rising clock edge
             let instruction = instr_mem.fetch_instruction(pc.address);
             let instr = decode_instruction(instruction);
+
+            // let decoded_instruction = if let
 
             match instr {
                 None => println!("Invalid instruction"),
                 Some(i) => match i {
-                    Instruction::I { opcode, .. } => {
-                        println!("Instruction type I: {:#04x}", opcode)
+                    Instruction::I {
+                        opcode,
+                        rd,
+                        funct3,
+                        rs1,
+                        imm,
+                    } => {
+                        println!("Instruction type I: {:#04x}", opcode);
+
+                        match (opcode, funct3) {
+                            (0x13, 0x0) => {
+                                let (reg1, _) = reg_file.read(rs1, None);
+
+                                let alu_result = alu(AluOp::Add, reg1, imm);
+
+                                reg_file.write(rd, alu_result);
+                            }
+                            // TODO: decide what to do here
+                            _ => (),
+                        }
                     }
-                    Instruction::R { opcode, .. } => {
-                        println!("Instruction type R: {:#04x}", opcode)
+                    Instruction::R {
+                        opcode,
+                        rd,
+                        funct3,
+                        rs1,
+                        rs2,
+                        funct7,
+                    } => {
+                        println!("Instruction type R: {:#04x}", opcode);
+
+                        match (opcode, funct3, funct7) {
+                            (0x33, 0x0, 0x0) => {
+                                let (reg1, reg2) = reg_file.read(rs1, Some(rs2));
+
+                                let alu_result = alu(
+                                    AluOp::Add,
+                                    reg1,
+                                    reg2.expect("Issue reading register x{rs2}"),
+                                );
+
+                                reg_file.write(rd, alu_result);
+                            }
+                            // TODO: decide what to do here
+                            _ => (),
+                        }
                     }
-                    _ => println!("Not implemented"),
+                    Instruction::S { opcode, .. } => {
+                        println!("Instruction type S: {:#04x}", opcode)
+                    }
+                    Instruction::J { opcode, .. } => {
+                        println!("Instruction type J: {:#04x}", opcode)
+                    }
+                    Instruction::U { opcode, .. } => {
+                        println!("Instruction type U: {:#04x}", opcode)
+                    }
+                    Instruction::B { opcode, .. } => {
+                        println!("Instruction type B: {:#04x}", opcode)
+                    }
                 },
             }
 
@@ -189,5 +301,8 @@ fn main() {
         clock = !clock;
     }
 
-    println!("{:#010x}", pc.address);
+    for (index, reg) in reg_file.0.iter().enumerate() {
+        println!("x{index:02}: {reg}");
+    }
+    println!(" pc: {:#04x}", pc.address);
 }
