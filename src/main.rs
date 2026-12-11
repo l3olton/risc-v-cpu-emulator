@@ -86,15 +86,13 @@ fn decode_instruction(i: u32) -> Option<Instruction> {
     let rs2 = (i >> 20) as u8 & 0x1F;
     let funct7 = (i >> 25) as u8 & 0x7F;
 
-    let signed = i as i32; // ensures sign extension of immediate values
-
     match opcode {
         0x04 | 0x07 | 0x13 | 0x1B | 0x67 => Some(Instruction::I {
             opcode,
             rd,
             funct3,
             rs1,
-            imm: (signed >> 20) & 0xFFF,
+            imm: (i & 0xFFFF0000) as i32 >> 20,
         }),
         0x2F | 0x33 | 0x3B | 0x53 => Some(Instruction::R {
             opcode,
@@ -109,30 +107,33 @@ fn decode_instruction(i: u32) -> Option<Instruction> {
             funct3,
             rs1,
             rs2,
-            imm: ((signed >> 7) & 0x1F) | ((signed >> 20) & 0xFE0),
+	    // TODO: redo imm
+            imm: ((i >> 7) & 0x1F) as i32 | ((i >> 20) & 0xFE0) as i32,
         }),
         0x17 | 0x37 => Some(Instruction::U {
             opcode,
             rd,
-            imm: (signed >> 12) & 0xFFFFF,
+	    // TODO: redo
+            imm: (i >> 12) as i32 & 0xFFFFF,
         }),
         0x63 => Some(Instruction::B {
             opcode,
             funct3,
             rs1,
             rs2,
-            imm: ((signed >> 7) & 0x1E)
-                | ((signed >> 20) & 0x7E0)
-                | ((signed << 5) & 0x1000)
-                | ((signed >> 18) & 0x2000),
+	    // TODO: redo
+            imm: ((i >> 7) & 0x1E) as i32
+                | ((i >> 20) & 0x7E0) as i32
+                | ((i << 5) & 0x1000) as i32
+                | ((i >> 18) & 0x2000) as i32,
         }),
         0x6F => Some(Instruction::J {
             opcode,
             rd,
-            imm: ((signed >> 20) & 0x7FE)
-                | ((signed >> 9) & 0x800)
-                | (signed & 0xFF)
-                | ((signed >> 11) & 0x100000),
+            imm: ((i >> 20) & 0x7FE) as i32
+                | ((i >> 9) & 0x800) as i32
+                | (i & 0xFF) as i32
+                | ((i >> 11) & 0x100000) as i32,
         }),
         _ => None,
     }
