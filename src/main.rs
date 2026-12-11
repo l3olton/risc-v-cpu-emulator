@@ -205,34 +205,33 @@ fn main() {
     let mut instr_mem = InstructionMem([0; MEM_LEN]);
     let mut data_mem = DataMem([0; MEM_LEN]);
 
-    // 0x00A00493 - addi x9, x0, 10
-    instr_mem.0[0x0] = 0x93;
-    instr_mem.0[0x1] = 0x04;
-    instr_mem.0[0x2] = 0xA0;
-    instr_mem.0[0x3] = 0x00;
+    let test_instructions: [u32;_] = [
+	0x00A00493, // addi x9,  x0, 10
+	0x00600513, // addi x10, x0, 6
+	0x00A485B3, // add  x11, x9, x10
+	0xFFE00493, // addi x9,  x0, -2
+	0x00B48533, // add  x10, x9, x11
+    ];
 
-    // 0x00600513 - addi x10, x0, 6
-    instr_mem.0[0x4] = 0x13;
-    instr_mem.0[0x5] = 0x05;
-    instr_mem.0[0x6] = 0x60;
-    instr_mem.0[0x7] = 0x00;
-
-    // 0x00A485B3 - add x11, x9, x10
-    instr_mem.0[0x8] = 0xB3;
-    instr_mem.0[0x9] = 0x85;
-    instr_mem.0[0xA] = 0xA4;
-    instr_mem.0[0xB] = 0x00;
+    let mut addr = 0x0;
+    for i in test_instructions {
+	instr_mem.0[addr] = (i & 0xFF) as u8;
+	instr_mem.0[addr + 1] = ((i >> 8) & 0xFF) as u8;
+	instr_mem.0[addr + 2] = ((i >> 16) & 0xFF) as u8;
+	instr_mem.0[addr + 3] = ((i >> 24) & 0xFF) as u8;
+	addr += 4;
+    }
 
     while pc.address < 0x1000 {
         // rising clock edge
         if clock {
-            let instruction = instr_mem.fetch_instruction(pc.address);
-            let instr = decode_instruction(instruction);
+            let raw_instruction = instr_mem.fetch_instruction(pc.address);
+            let instruction = decode_instruction(raw_instruction);
 
             // let decoded_instruction = if let
 
-            match instr {
-                None => println!("Invalid instruction"),
+            match instruction {
+                None => (), //println!("Invalid instruction"),
                 Some(i) => match i {
                     Instruction::I {
                         opcode,
@@ -241,8 +240,6 @@ fn main() {
                         rs1,
                         imm,
                     } => {
-                        println!("Instruction type I: {:#04x}", opcode);
-
                         match (opcode, funct3) {
                             (0x13, 0x0) => {
                                 let (reg1, _) = reg_file.read(rs1, None);
@@ -263,8 +260,6 @@ fn main() {
                         rs2,
                         funct7,
                     } => {
-                        println!("Instruction type R: {:#04x}", opcode);
-
                         match (opcode, funct3, funct7) {
                             (0x33, 0x0, 0x0) => {
                                 let (reg1, reg2) = reg_file.read(rs1, Some(rs2));
