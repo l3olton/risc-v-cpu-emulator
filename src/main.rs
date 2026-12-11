@@ -107,13 +107,13 @@ fn decode_instruction(i: u32) -> Option<Instruction> {
             funct3,
             rs1,
             rs2,
-	    // TODO: redo imm
+            // TODO: redo imm
             imm: ((i >> 7) & 0x1F) as i32 | ((i >> 20) & 0xFE0) as i32,
         }),
         0x17 | 0x37 => Some(Instruction::U {
             opcode,
             rd,
-	    // TODO: redo
+            // TODO: redo
             imm: (i >> 12) as i32 & 0xFFFFF,
         }),
         0x63 => Some(Instruction::B {
@@ -121,7 +121,7 @@ fn decode_instruction(i: u32) -> Option<Instruction> {
             funct3,
             rs1,
             rs2,
-	    // TODO: redo
+            // TODO: redo
             imm: ((i >> 7) & 0x1E) as i32
                 | ((i >> 20) & 0x7E0) as i32
                 | ((i << 5) & 0x1000) as i32
@@ -205,21 +205,21 @@ fn main() {
     let mut instr_mem = InstructionMem([0; MEM_LEN]);
     let mut data_mem = DataMem([0; MEM_LEN]);
 
-    let test_instructions: [u32;_] = [
-	0x00A00493, // addi x9,  x0, 10
-	0x00600513, // addi x10, x0, 6
-	0x00A485B3, // add  x11, x9, x10
-	0xFFE00493, // addi x9,  x0, -2
-	0x00B48533, // add  x10, x9, x11
+    let test_instructions: [u32; _] = [
+        0x00A00493, // addi x9,  x0, 10
+        0x00600513, // addi x10, x0, 6
+        0x00A485B3, // add  x11, x9, x10
+        0xFFE00493, // addi x9,  x0, -2
+        0x00B48533, // add  x10, x9, x11
     ];
 
     let mut addr = 0x0;
     for i in test_instructions {
-	instr_mem.0[addr] = (i & 0xFF) as u8;
-	instr_mem.0[addr + 1] = ((i >> 8) & 0xFF) as u8;
-	instr_mem.0[addr + 2] = ((i >> 16) & 0xFF) as u8;
-	instr_mem.0[addr + 3] = ((i >> 24) & 0xFF) as u8;
-	addr += 4;
+        instr_mem.0[addr] = (i & 0xFF) as u8;
+        instr_mem.0[addr + 1] = ((i >> 8) & 0xFF) as u8;
+        instr_mem.0[addr + 2] = ((i >> 16) & 0xFF) as u8;
+        instr_mem.0[addr + 3] = ((i >> 24) & 0xFF) as u8;
+        addr += 4;
     }
 
     while pc.address < 0x1000 {
