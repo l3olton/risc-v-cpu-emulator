@@ -211,6 +211,8 @@ fn main() {
         0x00A485B3, // add  x11, x9, x10
         0xFFE00493, // addi x9,  x0, -2
         0x00B48533, // add  x10, x9, x11
+	0x00600493, // addi x9,  x0, 6
+	0x409505B3, // sub x11, x10, x9
     ];
 
     let mut addr = 0x0;
@@ -267,11 +269,22 @@ fn main() {
                                 let alu_result = alu(
                                     AluOp::Add,
                                     reg1,
-                                    reg2.expect("Issue reading register x{rs2}"),
+                                    reg2.expect("Instruction: {instruction}. Issue reading register x{rs2}"),
                                 );
 
                                 reg_file.write(rd, alu_result);
-                            }
+                            },
+			    (0x33, 0x0, 0x20) => { // TODO: maybe group common opcodes
+				let (reg1, reg2) = reg_file.read(rs1, Some(rs2));
+
+                                let alu_result = alu(
+                                    AluOp::Sub,
+                                    reg1,
+                                    reg2.expect("Instruction: {instruction}. Issue reading register x{rs2}"),
+                                );
+
+                                reg_file.write(rd, alu_result);				
+			    },
                             // TODO: decide what to do here
                             _ => (),
                         }
