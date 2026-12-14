@@ -108,13 +108,13 @@ fn decode_instruction(i: u32) -> Option<Instruction> {
             rs1,
             rs2,
             // TODO: redo imm
-            imm: ((i >> 7) & 0x1F) as i32 | ((i >> 20) & 0xFE0) as i32,
+            imm: ((i as i32 >> 7) & 0x1F) | ((i as i32 >> 20) & 0xFE0) ,
         }),
         0x17 | 0x37 => Some(Instruction::U {
             opcode,
             rd,
             // TODO: redo
-            imm: (i >> 12) as i32 & 0xFFFFF,
+            imm: (i as i32 >> 12)  & 0xFFFFF,
         }),
         0x63 => Some(Instruction::B {
             opcode,
@@ -122,18 +122,15 @@ fn decode_instruction(i: u32) -> Option<Instruction> {
             rs1,
             rs2,
             // TODO: redo
-            imm: ((i >> 7) & 0x1E) as i32
-                | ((i >> 20) & 0x7E0) as i32
-                | ((i << 5) & 0x1000) as i32
-                | ((i >> 18) & 0x2000) as i32,
+            imm: ((i as i32 >> 7) & 0x1E) 
+                | ((i as i32 >> 20) & 0x7E0) 
+                | (((i as i32) << 5) & 0x1000) 
+                | ((i as i32 >> 18) & 0x2000),
         }),
         0x6F => Some(Instruction::J {
             opcode,
             rd,
-            imm: ((i >> 20) & 0x7FE) as i32
-                | ((i >> 9) & 0x800) as i32
-                | (i & 0xFF) as i32
-                | ((i >> 11) & 0x100000) as i32,
+            imm: (((i >> 20) & 0x7FE) as i32) | (((i >> 9) & 0x400) as i32) | ((i & 0x7F800) as i32) | (((i as i32) >> 11) & 0x80000),
         }),
         _ => None,
     }
@@ -199,6 +196,7 @@ fn main() {
     let Clock(mut clock) = Clock(false);
 
     let mut pc = PC { address: 0x0 };
+    let mut pc_offset = 0x4;
 
     let mut reg_file = RegFile([0; REG_COUNT]);
 
@@ -206,13 +204,25 @@ fn main() {
     let mut data_mem = DataMem([0; MEM_LEN]);
 
     let test_instructions: [u32; _] = [
-        0x00A00493, // addi x9,  x0, 10
-        0x00600513, // addi x10, x0, 6
-        0x00A485B3, // add  x11, x9, x10
-        0xFFE00493, // addi x9,  x0, -2
-        0x00B48533, // add  x10, x9, x11
-	0x00600493, // addi x9,  x0, 6
-	0x409505B3, // sub x11, x10, x9
+        0x00A00493, // 0x0000: addi x9,  x0, 10
+        0x00600513, // 0x0004: addi x10, x0, 6
+        0x00A485B3, // 0x0008: add  x11, x9, x10
+        0xFFE00493, // 0x000C: addi x9,  x0, -2
+        0x00B48533, // 0x0010: add  x10, x9, x11
+	0x00600493, // 0x0014: addi x9,  x0, 6
+	0x409505B3, // 0x0018: sub x11, x10, x9
+	0x024000EF, // 0x001C: jal x1, 0x24
+	0x00100F93, // 0x0020: addi x31, x0, 1
+	0x00100F13, // 0x0024: addi x30, x0, 1
+	0x00100E93, // 0x0028: addi x29, x0, 1
+	0x00100E13, // 0x002C: addi x28, x0, 1
+	0x00100D93, // 0x0030: addi x27, x0, 1
+	0x00100D93, // 0x0034: addi x27, x0, 1
+	0x00100D93, // 0x0038: addi x27, x0, 1
+	0x00100D93, // 0x003C: addi x27, x0, 1	
+	0x00500493, // 0x0040: addi x9,  x0, 5
+        0x00700513, // 0x0044: addi x10, x0, 7
+        0x00A485B3, // 0x0048: add  x11, x9, x10
     ];
 
     let mut addr = 0x0;
@@ -292,8 +302,18 @@ fn main() {
                     Instruction::S { opcode, .. } => {
                         println!("Instruction type S: {:#04x}", opcode)
                     }
-                    Instruction::J { opcode, .. } => {
-                        println!("Instruction type J: {:#04x}", opcode)
+                    Instruction::J { opcode, rd, imm } => {
+			match (opcode, rd, imm) {
+			    (0x6F, _, _) => {
+				let link_addr = pc.address + 4;
+				reg_file.write(rd, link_addr as i32);
+
+				pc_offset = imm as u32;
+
+				println!("pc: {:#x}, link: {link_addr:#x}, imm: {imm:#x}, offset: {pc_offset:#x}, new pc: {:#x}", pc.address, pc.address + pc_offset);				
+			    },
+			    _ => println!("Instruction type J, variation not implemented")
+			}
                     }
                     Instruction::U { opcode, .. } => {
                         println!("Instruction type U: {:#04x}", opcode)
@@ -304,7 +324,8 @@ fn main() {
                 },
             }
 
-            pc.increment();
+            // pc.increment();
+	    pc.address += pc_offset;
         }
 
         clock = !clock;
