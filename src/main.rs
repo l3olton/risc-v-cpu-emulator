@@ -266,7 +266,6 @@ fn main() {
 				pc.address += 4;
                             },
 			    (0x67, 0x0) => { // jalr. TODO: does funct3 000 relate to using alu add
-				println!("JALR");
 				let (reg, _) = reg_file.read(rs1, None);
 				reg_file.write(rd, (pc.address + 4) as i32);
 				pc.address = alu(AluOp::Add, reg, imm) as u32;				
