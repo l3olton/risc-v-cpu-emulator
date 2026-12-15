@@ -196,7 +196,6 @@ fn main() {
     let Clock(mut clock) = Clock(false);
 
     let mut pc = PC { address: 0x0 };
-    let mut pc_offset = 0x4;
 
     let mut reg_file = RegFile([0; REG_COUNT]);
 
@@ -240,10 +239,8 @@ fn main() {
             let raw_instruction = instr_mem.fetch_instruction(pc.address);
             let instruction = decode_instruction(raw_instruction);
 
-            // let decoded_instruction = if let
-
             match instruction {
-                None => (), //println!("Invalid instruction"),
+                None => { pc.address += 4; }, //println!("Invalid instruction"),
                 Some(i) => match i {
                     Instruction::I {
                         opcode,
@@ -253,13 +250,21 @@ fn main() {
                         imm,
                     } => {
                         match (opcode, funct3) {
-                            (0x13, 0x0) => {
+                            (0x13, 0x0) => { // addi
                                 let (reg1, _) = reg_file.read(rs1, None);
 
                                 let alu_result = alu(AluOp::Add, reg1, imm);
 
                                 reg_file.write(rd, alu_result);
-                            }
+
+				pc.address += 4;
+                            },
+			    (0x67, 0x0) => { // jalr. TODO: does funct3 000 relate to using alu add
+				println!("JALR");
+				let (reg, _) = reg_file.read(rs1, None);
+				reg_file.write(rd, (pc.address + 4) as i32);
+				pc.address = alu(AluOp::Add, reg, imm) as u32;				
+			    }
                             // TODO: decide what to do here
                             _ => (),
                         }
@@ -283,6 +288,8 @@ fn main() {
                                 );
 
                                 reg_file.write(rd, alu_result);
+
+				pc.address += 4;
                             },
 			    (0x33, 0x0, 0x20) => { // TODO: maybe group common opcodes
 				let (reg1, reg2) = reg_file.read(rs1, Some(rs2));
@@ -293,7 +300,9 @@ fn main() {
                                     reg2.expect("Instruction: {instruction}. Issue reading register x{rs2}"),
                                 );
 
-                                reg_file.write(rd, alu_result);				
+                                reg_file.write(rd, alu_result);
+
+				pc.address += 4;
 			    },
                             // TODO: decide what to do here
                             _ => (),
@@ -304,13 +313,13 @@ fn main() {
                     }
                     Instruction::J { opcode, rd, imm } => {
 			match (opcode, rd, imm) {
-			    (0x6F, _, _) => {
+			    (0x6F, _, _) => { // jal
 				let link_addr = pc.address + 4;
 				reg_file.write(rd, link_addr as i32);
 
-				pc_offset = imm as u32;
+				println!("pc: {:#x}, link: {link_addr:#x}, imm: {imm:#x}, new pc: {:#x}", pc.address, pc.address as i32 + imm);								
 
-				println!("pc: {:#x}, link: {link_addr:#x}, imm: {imm:#x}, offset: {pc_offset:#x}, new pc: {:#x}", pc.address, pc.address + pc_offset);				
+				pc.address = (pc.address as i32 + imm) as u32;
 			    },
 			    _ => println!("Instruction type J, variation not implemented")
 			}
@@ -325,7 +334,6 @@ fn main() {
             }
 
             // pc.increment();
-	    pc.address += pc_offset;
         }
 
         clock = !clock;
