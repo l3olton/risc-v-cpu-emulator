@@ -108,13 +108,13 @@ fn decode_instruction(i: u32) -> Option<Instruction> {
             rs1,
             rs2,
             // TODO: redo imm
-            imm: ((i as i32 >> 7) & 0x1F) | ((i as i32 >> 20) & 0xFE0) ,
+            imm: ((i as i32 >> 7) & 0x1F) | ((i as i32 >> 20) & 0xFE0),
         }),
         0x17 | 0x37 => Some(Instruction::U {
             opcode,
             rd,
             // TODO: redo
-            imm: (i as i32 >> 12)  & 0xFFFFF,
+            imm: (i as i32 >> 12) & 0xFFFFF,
         }),
         0x63 => Some(Instruction::B {
             opcode,
@@ -122,15 +122,18 @@ fn decode_instruction(i: u32) -> Option<Instruction> {
             rs1,
             rs2,
             // TODO: redo
-            imm: ((i as i32 >> 7) & 0x1E) 
-                | ((i as i32 >> 20) & 0x7E0) 
-                | (((i as i32) << 5) & 0x1000) 
+            imm: ((i as i32 >> 7) & 0x1E)
+                | ((i as i32 >> 20) & 0x7E0)
+                | (((i as i32) << 5) & 0x1000)
                 | ((i as i32 >> 18) & 0x2000),
         }),
         0x6F => Some(Instruction::J {
             opcode,
             rd,
-            imm: (((i >> 20) & 0x7FE) as i32) | (((i >> 9) & 0x400) as i32) | ((i & 0x7F800) as i32) | (((i as i32) >> 11) & 0x80000),
+            imm: (((i >> 20) & 0x7FE) as i32)
+                | (((i >> 9) & 0x400) as i32)
+                | ((i & 0x7F800) as i32)
+                | (((i as i32) >> 11) & 0x80000),
         }),
         _ => None,
     }
@@ -203,31 +206,31 @@ fn main() {
     let mut data_mem = DataMem([0; MEM_LEN]);
 
     let test_instructions: [u32; _] = [
-	0b000000001010_00000_000_01001_0010011,  // 0x0000: addi x9,  x0, 10
-	0b000000000110_00000_000_01010_0010011,  // 0x0004: addi x10, x0, 6
+        0b000000001010_00000_000_01001_0010011, // 0x0000: addi x9,  x0, 10
+        0b000000000110_00000_000_01010_0010011, // 0x0004: addi x10, x0, 6
         0b0000000_01010_01001_000_01011_0110011, // 0x0008: add  x11, x9, x10
-        0b111111111110_00000_000_01001_0010011,  // 0x000C: addi x9,  x0, -2
+        0b111111111110_00000_000_01001_0010011, // 0x000C: addi x9,  x0, -2
         0b0000000_01011_01001_000_01010_0110011, // 0x0010: add  x10, x9, x11
-	0b000000000110_00000_000_01001_0010011,  // 0x0014: addi x9,  x0, 6
-	0b0100000_01001_01010_000_01011_0110011, // 0x0018: sub x11, x10, x9
-	0b0_0000010010_0_00000000_00001_1101111, // 0x001C: jal x1, 0x24
-	0b000000000001_00000_000_11111_0010011,  // 0x0020: addi x31, x0, 1
-	0b000000000001_00000_000_11110_0010011,  // 0x0024: addi x30, x0, 1
-	0b000000000001_00000_000_11101_0010011,  // 0x0028: addi x29, x0, 1
-	0b000000000001_00000_000_11100_0010011,  // 0x002C: addi x28, x0, 1
-	0b000000000001_00000_000_11011_0010011,  // 0x0030: addi x27, x0, 1
-	0b000000000001_00000_000_11010_0010011,  // 0x0034: addi x26, x0, 1
-	0b000000000001_00000_000_11001_0010011,  // 0x0038: addi x25, x0, 1
-	0b0_0000010010_0_00000000_00000_1101111, // 0x003C: jal x0, 0x24
-	0b000000000101_00000_000_01001_0010011,  // 0x0040: addi x9,  x0, 5
-        0b000000000111_00000_000_01010_0010011,  // 0x0044: addi x10, x0, 7
-	0b000000000011_01010_000_01010_0010011,  // 0x0048: addi x10, x10, 3
+        0b000000000110_00000_000_01001_0010011, // 0x0014: addi x9,  x0, 6
+        0b0100000_01001_01010_000_01011_0110011, // 0x0018: sub x11, x10, x9
+        0b0_0000010010_0_00000000_00001_1101111, // 0x001C: jal x1, 0x24
+        0b000000000001_00000_000_11111_0010011, // 0x0020: addi x31, x0, 1
+        0b000000000001_00000_000_11110_0010011, // 0x0024: addi x30, x0, 1
+        0b000000000001_00000_000_11101_0010011, // 0x0028: addi x29, x0, 1
+        0b000000000001_00000_000_11100_0010011, // 0x002C: addi x28, x0, 1
+        0b000000000001_00000_000_11011_0010011, // 0x0030: addi x27, x0, 1
+        0b000000000001_00000_000_11010_0010011, // 0x0034: addi x26, x0, 1
+        0b000000000001_00000_000_11001_0010011, // 0x0038: addi x25, x0, 1
+        0b0_0000010010_0_00000000_00000_1101111, // 0x003C: jal x0, 0x24
+        0b000000000101_00000_000_01001_0010011, // 0x0040: addi x9,  x0, 5
+        0b000000000111_00000_000_01010_0010011, // 0x0044: addi x10, x0, 7
+        0b000000000011_01010_000_01010_0010011, // 0x0048: addi x10, x10, 3
         0b0000000_01010_01001_000_01011_0110011, // 0x004C: add  x11, x9, x10
-	0b000000000000_00001_000_00000_1100111,  // 0x0050: jalr x0, 0(x1)
-	0b000000000000_00000_000_00000_0000011,  // 0x0054: nop = addi, x0, x0 ,0
-	0b000000000000_00000_000_00000_0000011,  // 0x0058: nop = addi x0, x0, 0
-	0b000000000000_00000_000_00000_0000011,  // 0x005C: nop = addi x0, x0, 0
-	0b000000000001_00000_000_00110_0010011,  // 0x0060: addi x6, x0, 1
+        0b000000000000_00001_000_00000_1100111, // 0x0050: jalr x0, 0(x1)
+        0b000000000000_00000_000_00000_0000011, // 0x0054: nop = addi, x0, x0 ,0
+        0b000000000000_00000_000_00000_0000011, // 0x0058: nop = addi x0, x0, 0
+        0b000000000000_00000_000_00000_0000011, // 0x005C: nop = addi x0, x0, 0
+        0b000000000001_00000_000_00110_0010011, // 0x0060: addi x6, x0, 1
     ];
 
     let mut addr = 0x0;
@@ -246,93 +249,96 @@ fn main() {
             let instruction = decode_instruction(raw_instruction);
 
             match instruction {
-                None => { pc.address += 4; }, //println!("Invalid instruction"),
-                Some(i) => match i {
-                    Instruction::I {
-                        opcode,
-                        rd,
-                        funct3,
-                        rs1,
-                        imm,
-                    } => {
-                        match (opcode, funct3) {
-                            (0x13, 0x0) => { // addi
-                                let (reg1, _) = reg_file.read(rs1, None);
-
-                                let alu_result = alu(AluOp::Add, reg1, imm);
-
-                                reg_file.write(rd, alu_result);
-
-				pc.address += 4;
-                            },
-			    (0x67, 0x0) => { // jalr. TODO: does funct3 000 relate to using alu add
-				let (reg, _) = reg_file.read(rs1, None);
-				reg_file.write(rd, (pc.address + 4) as i32);
-				pc.address = alu(AluOp::Add, reg, imm) as u32;				
-			    }
-                            // TODO: decide what to do here
-                            _ => (),
+                None => {
+		    // todo: after implementing all instructions, an invalid instruction should not be ignored
+                    pc.address += 4;
+                } //println!("Invalid instruction"),
+                Some(i) => {
+                    match i {
+                        Instruction::I {
+                            opcode,
+                            rd,
+                            funct3,
+                            rs1,
+                            imm,
+                        } => {
+                            match (opcode, funct3) {
+				// addi
+                                (0x13, 0x0) => {
+                                    let (reg1, _) = reg_file.read(rs1, None);
+                                    let alu_result = alu(AluOp::Add, reg1, imm);
+                                    reg_file.write(rd, alu_result);
+                                    pc.address += 4;
+                                }
+                                // jalr. TODO: does funct3 000 relate to using alu add				
+                                (0x67, 0x0) => {
+                                    let (reg, _) = reg_file.read(rs1, None);
+                                    reg_file.write(rd, (pc.address + 4) as i32);
+                                    pc.address = alu(AluOp::Add, reg, imm) as u32;
+                                }
+                                // TODO: decide what to do here
+                                _ => (),
+                            }
                         }
-                    }
-                    Instruction::R {
-                        opcode,
-                        rd,
-                        funct3,
-                        rs1,
-                        rs2,
-                        funct7,
-                    } => {
-                        match (opcode, funct3, funct7) {
-                            (0x33, 0x0, 0x0) => {
-                                let (reg1, reg2) = reg_file.read(rs1, Some(rs2));
-
-                                let alu_result = alu(
+                        Instruction::R {
+                            opcode,
+                            rd,
+                            funct3,
+                            rs1,
+                            rs2,
+                            funct7,
+                        } => {
+                            match (opcode, funct3, funct7) {
+                                // add
+                                (0x33, 0x0, 0x0) => {
+                                    let (reg1, reg2) = reg_file.read(rs1, Some(rs2));
+                                    let alu_result = alu(
                                     AluOp::Add,
                                     reg1,
                                     reg2.expect("Instruction: {instruction}. Issue reading register x{rs2}"),
                                 );
+                                    reg_file.write(rd, alu_result);
 
-                                reg_file.write(rd, alu_result);
-
-				pc.address += 4;
-                            },
-			    (0x33, 0x0, 0x20) => { // TODO: maybe group common opcodes
-				let (reg1, reg2) = reg_file.read(rs1, Some(rs2));
-
-                                let alu_result = alu(
+                                    pc.address += 4;
+                                }
+                                // sub
+                                (0x33, 0x0, 0x20) => {
+                                    // TODO: maybe group common opcodes
+                                    let (reg1, reg2) = reg_file.read(rs1, Some(rs2));
+                                    let alu_result = alu(
                                     AluOp::Sub,
                                     reg1,
                                     reg2.expect("Instruction: {instruction}. Issue reading register x{rs2}"),
                                 );
-
-                                reg_file.write(rd, alu_result);
-
-				pc.address += 4;
-			    },
-                            // TODO: decide what to do here
-                            _ => (),
+                                    reg_file.write(rd, alu_result);
+                                    pc.address += 4;
+                                }
+                                // TODO: decide what to do here
+                                _ => (),
+                            }
+                        }
+                        Instruction::S { opcode, .. } => {
+                            println!("Instruction type S: {:#04x}", opcode)
+                        }
+                        Instruction::J { opcode, rd, imm } => {
+                            match (opcode, rd, imm) {
+                                // jal				
+                                (0x6F, _, _) => {
+                                    let link_addr = pc.address + 4;
+                                    reg_file.write(rd, link_addr as i32);
+                                    pc.address = (pc.address as i32 + imm) as u32;
+                                }
+                                _ => println!("Instruction type J, variation not implemented"),
+                            }
+                        }
+                        Instruction::U { opcode, .. } => {
+                            println!("Instruction type U: {:#04x}", opcode)
+                        }
+                        Instruction::B { opcode, .. } => {
+                            println!("Instruction type B: {:#04x}", opcode)
                         }
                     }
-                    Instruction::S { opcode, .. } => {
-                        println!("Instruction type S: {:#04x}", opcode)
-                    }
-                    Instruction::J { opcode, rd, imm } => {
-			match (opcode, rd, imm) {
-			    (0x6F, _, _) => { // jal
-				let link_addr = pc.address + 4;
-				reg_file.write(rd, link_addr as i32);
-				pc.address = (pc.address as i32 + imm) as u32;
-			    },
-			    _ => println!("Instruction type J, variation not implemented")
-			}
-                    }
-                    Instruction::U { opcode, .. } => {
-                        println!("Instruction type U: {:#04x}", opcode)
-                    }
-                    Instruction::B { opcode, .. } => {
-                        println!("Instruction type B: {:#04x}", opcode)
-                    }
-                },
+                }
             }
 
             // pc.increment();
