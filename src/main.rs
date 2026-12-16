@@ -244,7 +244,7 @@ fn main() {
         addr += 4;
     }
 
-    while pc.address < 0x1000 {
+    while pc.address < I_MEM_LEN.try_into().unwrap() {
         // rising clock edge
         if clock {
             let raw_instruction = instr_mem.fetch_instruction(pc.address);
