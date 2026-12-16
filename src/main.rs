@@ -321,9 +321,6 @@ fn main() {
 			    (0x6F, _, _) => { // jal
 				let link_addr = pc.address + 4;
 				reg_file.write(rd, link_addr as i32);
-
-				println!("pc: {:#x}, link: {link_addr:#x}, imm: {imm:#x}, new pc: {:#x}", pc.address, pc.address as i32 + imm);								
-
 				pc.address = (pc.address as i32 + imm) as u32;
 			    },
 			    _ => println!("Instruction type J, variation not implemented")
