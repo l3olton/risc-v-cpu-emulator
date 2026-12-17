@@ -29,9 +29,7 @@ struct Clock(bool); // TODO: maybe allow setting freq
 // ==== Memory ====
 
 const I_MEM_LEN: usize = 0x1000; // TODO: maybe make configurable
-
 struct InstructionMem([u8; I_MEM_LEN]);
-
 impl InstructionMem {
     fn fetch_instruction(&self, address: u32) -> u32 {
         let addr = address as usize;
@@ -45,7 +43,6 @@ impl InstructionMem {
 }
 
 const D_MEM_LEN: usize = 0x1000; // TODO: maybe make configurable
-
 struct DataMem([u8; D_MEM_LEN]);
 
 // ==== Instruction Decoder ====
@@ -157,7 +154,6 @@ fn decode_instruction(i: u32) -> Option<Instruction> {
 
 const REG_COUNT: usize = 32;
 struct RegFile([u32; REG_COUNT]);
-
 impl RegFile {
     // fn read(&self, reg1: u8, reg2: u8) -> (i32, i32) {
     // 	(self.0[reg1 as usize], self.0[reg2 as usize])
