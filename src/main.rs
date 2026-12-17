@@ -3,7 +3,7 @@
 enum PCNext {
     Increment,
     Offset(i32),
-    RegOffset(i32, i32),
+    RegOffset(u32, i32),
 }
 
 struct PC {
@@ -14,8 +14,8 @@ struct PC {
 impl PC {
     fn next(&mut self) {
         match self.next {
-            PCNext::Offset(offset) => self.address = ((self.address as i32) + offset) as u32,
-            PCNext::RegOffset(reg_val, offset) => self.address = (reg_val + offset) as u32,
+            PCNext::Offset(offset) => self.address = (self.address as i32 + offset) as u32,
+            PCNext::RegOffset(reg_val, offset) => self.address = (reg_val as i32 + offset) as u32,
             PCNext::Increment => self.address += 4,
         };
         self.next = PCNext::Increment;
@@ -289,7 +289,7 @@ fn main() {
                                 (0x67, 0x0) => {
                                     let (reg, _) = reg_file.read(rs1, None);
                                     reg_file.write(rd, pc.address + 4);
-                                    pc.next = PCNext::RegOffset(reg as i32, imm);
+                                    pc.next = PCNext::RegOffset(reg, imm);
                                 }
                                 // TODO: decide what to do here
                                 _ => (),
