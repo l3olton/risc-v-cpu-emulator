@@ -1,12 +1,24 @@
 // ==== PC ====
 
+enum PCNext {
+    Increment,
+    Offset(i32),
+    RegOffset(i32, i32),
+}
+
 struct PC {
     address: u32, // starting with RV32I
+    next: PCNext,
 }
 
 impl PC {
-    fn increment(&mut self) {
-        self.address += 0x4;
+    fn next(&mut self) {
+	match self.next {
+	    PCNext::Offset(offset) => self.address = ((self.address as i32) + offset) as u32,
+	    PCNext::RegOffset(reg_val, offset) => self.address = (reg_val + offset) as u32,
+	    PCNext::Increment => self.address += 4,
+	};
+	self.next = PCNext::Increment;
     }
 }
 
@@ -144,14 +156,14 @@ fn decode_instruction(i: u32) -> Option<Instruction> {
 // ==== Register File ====
 
 const REG_COUNT: usize = 32;
-struct RegFile([i32; REG_COUNT]);
+struct RegFile([u32; REG_COUNT]);
 
 impl RegFile {
     // fn read(&self, reg1: u8, reg2: u8) -> (i32, i32) {
     // 	(self.0[reg1 as usize], self.0[reg2 as usize])
     // }
 
-    fn read(&self, reg1: u8, reg2: Option<u8>) -> (i32, Option<i32>) {
+    fn read(&self, reg1: u8, reg2: Option<u8>) -> (u32, Option<u32>) {
         match reg2 {
             None => (self.0[reg1 as usize], None),
             Some(reg) => (self.0[reg1 as usize], Some(self.0[reg as usize])),
@@ -159,9 +171,9 @@ impl RegFile {
     }
 
     // TODO: how to do only on clock signal
-    fn write(&mut self, reg: u8, data: i32) {
+    fn write(&mut self, reg: u8, data: u32) {
         // reg x0 is hardwired to 0 and writing to it is a no-op
-        if reg == 0x0 {
+        if reg == 0 {
             return;
         };
         self.0[reg as usize] = data;
@@ -171,7 +183,7 @@ impl RegFile {
 // ==== ALU ====
 
 enum AluOp {
-    Add, // TODO: check overflow behaviour
+    Add,
     Sub,
     And,
     Or,
@@ -183,10 +195,10 @@ enum AluOp {
 }
 
 // TODO: clock
-fn alu(operation: AluOp, a: i32, b: i32) -> i32 {
+fn alu(operation: AluOp, a: u32, b: u32) -> u32 {
     match operation {
-        AluOp::Add => a + b,
-        AluOp::Sub => a - b,
+        AluOp::Add => a.wrapping_add(b),
+        AluOp::Sub => a.wrapping_sub(b),
         AluOp::And => a & b,
         AluOp::Or => a | b,
         AluOp::Xor => a ^ b,
@@ -200,7 +212,10 @@ fn alu(operation: AluOp, a: i32, b: i32) -> i32 {
 fn main() {
     let Clock(mut clock) = Clock(false);
 
-    let mut pc = PC { address: 0x0 };
+    let mut pc = PC {
+	address: 0x0,
+	next: PCNext::Increment,
+    };
 
     let mut reg_file = RegFile([0; REG_COUNT]);
 
@@ -253,7 +268,6 @@ fn main() {
             match instruction {
                 None => {
 		    // todo: after implementing all instructions, an invalid instruction should not be ignored
-                    pc.address += 4;
                 } //println!("Invalid instruction"),
                 Some(i) => {
                     match i {
@@ -268,15 +282,14 @@ fn main() {
 				// addi
                                 (0x13, 0x0) => {
                                     let (reg1, _) = reg_file.read(rs1, None);
-                                    let alu_result = alu(AluOp::Add, reg1, imm);
+                                    let alu_result = alu(AluOp::Add, reg1, imm as u32);
                                     reg_file.write(rd, alu_result);
-                                    pc.address += 4;
                                 }
                                 // jalr. TODO: does funct3 000 relate to using alu add				
                                 (0x67, 0x0) => {
                                     let (reg, _) = reg_file.read(rs1, None);
-                                    reg_file.write(rd, (pc.address + 4) as i32);
-                                    pc.address = alu(AluOp::Add, reg, imm) as u32;
+                                    reg_file.write(rd, pc.address + 4);
+				    pc.next = PCNext::RegOffset(reg as i32 , imm);
                                 }
                                 // TODO: decide what to do here
                                 _ => (),
@@ -300,8 +313,6 @@ fn main() {
                                     reg2.expect("Instruction: {instruction}. Issue reading register x{rs2}"),
                                 );
                                     reg_file.write(rd, alu_result);
-
-                                    pc.address += 4;
                                 }
                                 // sub
                                 (0x33, 0x0, 0x20) => {
@@ -313,7 +324,6 @@ fn main() {
                                     reg2.expect("Instruction: {instruction}. Issue reading register x{rs2}"),
                                 );
                                     reg_file.write(rd, alu_result);
-                                    pc.address += 4;
                                 }
                                 // TODO: decide what to do here
                                 _ => (),
@@ -327,8 +337,8 @@ fn main() {
                                 // jal				
                                 (0x6F, _, _) => {
                                     let link_addr = pc.address + 4;
-                                    reg_file.write(rd, link_addr as i32);
-                                    pc.address = (pc.address as i32 + imm) as u32;
+                                    reg_file.write(rd, link_addr);
+				    pc.next = PCNext::Offset(imm);
                                 }
                                 _ => println!("Instruction type J, variation not implemented"),
                             }
@@ -343,7 +353,8 @@ fn main() {
                 }
             }
 
-            // pc.increment();
+	    
+	    pc.next();
         }
 
         clock = !clock;
