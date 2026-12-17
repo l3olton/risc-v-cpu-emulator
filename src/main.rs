@@ -207,6 +207,19 @@ fn alu(operation: AluOp, a: u32, b: u32) -> u32 {
     }
 }
 
+// ==== Flash Instructions ====
+
+fn flash_instructions(instructions: &[u32], mut imem: &mut InstructionMem) {
+    let mut addr = 0;
+    for i in instructions {
+        imem.0[addr] = (i & 0xFF) as u8;
+        imem.0[addr + 1] = ((i >> 8) & 0xFF) as u8;
+        imem.0[addr + 2] = ((i >> 16) & 0xFF) as u8;
+        imem.0[addr + 3] = ((i >> 24) & 0xFF) as u8;
+        addr += 4;
+    }
+}
+
 // ==== Main ====
 
 fn main() {
@@ -249,15 +262,7 @@ fn main() {
         0b000000000000_00000_000_00000_0000011, // 0x005C: nop = addi x0, x0, 0
         0b000000000001_00000_000_00110_0010011, // 0x0060: addi x6, x0, 1
     ];
-
-    let mut addr = 0x0;
-    for i in test_instructions {
-        instr_mem.0[addr] = (i & 0xFF) as u8;
-        instr_mem.0[addr + 1] = ((i >> 8) & 0xFF) as u8;
-        instr_mem.0[addr + 2] = ((i >> 16) & 0xFF) as u8;
-        instr_mem.0[addr + 3] = ((i >> 24) & 0xFF) as u8;
-        addr += 4;
-    }
+    flash_instructions(&test_instructions, &mut instr_mem);
 
     while pc.address < I_MEM_LEN.try_into().unwrap() {
         // rising clock edge
