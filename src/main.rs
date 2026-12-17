@@ -13,12 +13,12 @@ struct PC {
 
 impl PC {
     fn next(&mut self) {
-	match self.next {
-	    PCNext::Offset(offset) => self.address = ((self.address as i32) + offset) as u32,
-	    PCNext::RegOffset(reg_val, offset) => self.address = (reg_val + offset) as u32,
-	    PCNext::Increment => self.address += 4,
-	};
-	self.next = PCNext::Increment;
+        match self.next {
+            PCNext::Offset(offset) => self.address = ((self.address as i32) + offset) as u32,
+            PCNext::RegOffset(reg_val, offset) => self.address = (reg_val + offset) as u32,
+            PCNext::Increment => self.address += 4,
+        };
+        self.next = PCNext::Increment;
     }
 }
 
@@ -213,8 +213,8 @@ fn main() {
     let Clock(mut clock) = Clock(false);
 
     let mut pc = PC {
-	address: 0x0,
-	next: PCNext::Increment,
+        address: 0,
+        next: PCNext::Increment,
     };
 
     let mut reg_file = RegFile([0; REG_COUNT]);
@@ -267,7 +267,7 @@ fn main() {
 
             match instruction {
                 None => {
-		    // todo: after implementing all instructions, an invalid instruction should not be ignored
+                    // todo: after implementing all instructions, an invalid instruction should not be ignored
                 } //println!("Invalid instruction"),
                 Some(i) => {
                     match i {
@@ -279,17 +279,17 @@ fn main() {
                             imm,
                         } => {
                             match (opcode, funct3) {
-				// addi
+                                // addi
                                 (0x13, 0x0) => {
                                     let (reg1, _) = reg_file.read(rs1, None);
                                     let alu_result = alu(AluOp::Add, reg1, imm as u32);
                                     reg_file.write(rd, alu_result);
                                 }
-                                // jalr. TODO: does funct3 000 relate to using alu add				
+                                // jalr. TODO: does funct3 000 relate to using alu add
                                 (0x67, 0x0) => {
                                     let (reg, _) = reg_file.read(rs1, None);
                                     reg_file.write(rd, pc.address + 4);
-				    pc.next = PCNext::RegOffset(reg as i32 , imm);
+                                    pc.next = PCNext::RegOffset(reg as i32, imm);
                                 }
                                 // TODO: decide what to do here
                                 _ => (),
@@ -334,11 +334,11 @@ fn main() {
                         }
                         Instruction::J { opcode, rd, imm } => {
                             match (opcode, rd, imm) {
-                                // jal				
+                                // jal
                                 (0x6F, _, _) => {
                                     let link_addr = pc.address + 4;
                                     reg_file.write(rd, link_addr);
-				    pc.next = PCNext::Offset(imm);
+                                    pc.next = PCNext::Offset(imm);
                                 }
                                 _ => println!("Instruction type J, variation not implemented"),
                             }
@@ -353,8 +353,7 @@ fn main() {
                 }
             }
 
-	    
-	    pc.next();
+            pc.next();
         }
 
         clock = !clock;
