@@ -3,5 +3,5 @@
 version = 4
 
 [[package]]
-name = "risc-v-cpu-emulator"
+name = "rise"
 version = "0.1.0"
