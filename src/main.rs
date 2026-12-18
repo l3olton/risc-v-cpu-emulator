@@ -1,7 +1,5 @@
 use rise::CPU;
 
-// ==== Test Instructions ====
-
 const TEST_INSTRUCTIONS: [u32; 25] = [
     0b000000001010_00000_000_01001_0010011, // 0x0000: addi x9,  x0, 10
     0b000000000110_00000_000_01010_0010011, // 0x0004: addi x10, x0, 6
@@ -29,8 +27,6 @@ const TEST_INSTRUCTIONS: [u32; 25] = [
     0b000000000000_00000_000_00000_0000011, // 0x005C: nop = addi x0, x0, 0
     0b000000000001_00000_000_00110_0010011, // 0x0060: addi x6, x0, 1
 ];
-
-// ==== Main ====
 
 fn main() {
     let mut cpu = CPU::new();
