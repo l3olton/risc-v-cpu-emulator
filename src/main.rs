@@ -34,10 +34,7 @@ const TEST_INSTRUCTIONS: [u32; 25] = [
 
 fn main() {
     let mut cpu = CPU::new();
-
     cpu.flash_instruction_mem(&TEST_INSTRUCTIONS);
-
     cpu.reset();
-
     cpu.dump_registers();
 }
